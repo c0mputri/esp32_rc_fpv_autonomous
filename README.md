@@ -39,7 +39,7 @@ Converting a legacy toy-grade RC chassis into a networked autonomous platform pr
 
 | Unified Web HUD | Wokwi Digital Twin Schematic |
 | :---: | :---: |
-| ![Web HUD](photos/hud_and_simulation/web_hud.jpg) | ![Wokwi Schematic](photos/hud_and_simulation/wokwi_circuit2.png) |
+| ![Web HUD](photos/hud_and_simulation/web_hud.jpg) | ![Wokwi Schematic](photos/hud_and_simulation/wokwi_circuit2.jpg) |
 
 <details>
 <summary><b>Click to expand: Additional Final Build Angles (Side, Rear, Underside & Alternate Top)</b></summary>
@@ -55,7 +55,7 @@ Converting a legacy toy-grade RC chassis into a networked autonomous platform pr
 
 | Alternate Top-Down Orientation | Full Wokwi Simulation & Serial HUD |
 | :---: | :---: |
-| ![Top View 2](photos/final_build/top_view2.jpg) | ![Wokwi Full View](photos/hud_and_simulation/wokwi_circuit.png) |
+| ![Top View 2](photos/final_build/top_view2.jpg) | ![Wokwi Full View](photos/hud_and_simulation/wokwi_circuit.jpg) |
 
 </details>
 
