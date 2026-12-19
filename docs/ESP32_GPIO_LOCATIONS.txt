@@ -1,0 +1,29 @@
+TB6612FNG Motor Driver: PWMA > GPIO 26 
+			AIN2 > GPIO 14
+			AIN1 > GPIO 27
+			STBY > GPIO 4	
+			BIN1 > GPIO 33
+			BIN2 > GPIO 23
+			PWMB > GPIO 25
+			GND > GND RAIL
+			VM > RAW BATTERY
+			VCC > 3.3V RAIL
+			GND > GND RAIL
+			AO1 > RED WIRE DRIVING MOTOR
+			A02 > BLUE WIRE DRIVING MOTOR
+			B02 > BLACK WIRE FRONT STEERING MOTOR
+			B01 > RED WIRE FRONT STEERING MOTOR
+			GND > GND RAIL
+3-Channel IR Tracker: 	L > GPIO 32
+			C > GPIO 35
+			R > GPIO NV OR 39 MAYBE
+HY-SRF05 Ultrasonic:	TRIG > GPIO 5	
+			ECHO > GPIO 18
+Steering Potentiometer: Wiper pin > GPIO 34
+MPU-6050 IMU: 		SDA > GPIO 21
+			SCL > GPIO 22
+Battery Voltage Divider: ADC pin > GPIO VP
+Indicators:		Red LED > GPIO 2
+			Yellow LED > GPIO 13	
+			Green LED > GPIO 15
+KY-012 Buzzer:		GPIO 19

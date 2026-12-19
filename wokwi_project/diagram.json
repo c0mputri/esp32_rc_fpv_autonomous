@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "author": "Konstantinos Somos",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+
+    { "type": "wokwi-hc-sr04", "id": "sonar", "top": -210, "left": -250, "attrs": { "distance": "120" } },
+    { "type": "wokwi-potentiometer", "id": "pot_steer", "top": -55, "left": -240, "attrs": {} },
+    { "type": "wokwi-potentiometer", "id": "pot_batt", "top": 75, "left": -240, "attrs": {} },
+
+    { "type": "wokwi-slide-switch", "id": "sw_ir_l", "top": 225, "left": -265, "attrs": { "bounce": "0" } },
+    { "type": "wokwi-slide-switch", "id": "sw_ir_c", "top": 225, "left": -195, "attrs": { "bounce": "0" } },
+    { "type": "wokwi-slide-switch", "id": "sw_ir_r", "top": 225, "left": -125, "attrs": { "bounce": "0" } },
+
+    { "type": "wokwi-mpu6050", "id": "imu", "top": -205, "left": 195, "attrs": {} },
+    { "type": "wokwi-buzzer", "id": "bz", "top": -205, "left": 365, "attrs": { "volume": "0.2" } },
+
+    { "type": "wokwi-led", "id": "led_red", "top": -65, "left": 195, "attrs": { "color": "red", "label": "RED" } },
+    { "type": "wokwi-resistor", "id": "r_red", "top": 10, "left": 190, "rotate": 90, "attrs": { "value": "220" } },
+    { "type": "wokwi-led", "id": "led_yel", "top": -65, "left": 255, "attrs": { "color": "yellow", "label": "YEL" } },
+    { "type": "wokwi-resistor", "id": "r_yel", "top": 10, "left": 250, "rotate": 90, "attrs": { "value": "220" } },
+    { "type": "wokwi-led", "id": "led_grn", "top": -65, "left": 315, "attrs": { "color": "green", "label": "GRN" } },
+    { "type": "wokwi-resistor", "id": "r_grn", "top": 10, "left": 310, "rotate": 90, "attrs": { "value": "220" } },
+    { "type": "wokwi-led", "id": "led_fan", "top": -65, "left": 380, "attrs": { "color": "cyan", "label": "FAN_G16" } },
+    { "type": "wokwi-resistor", "id": "r_fan", "top": 10, "left": 375, "rotate": 90, "attrs": { "value": "220" } },
+
+    { "type": "wokwi-led", "id": "led_stby", "top": 80, "left": 195, "attrs": { "color": "white", "label": "STBY" } },
+    { "type": "wokwi-resistor", "id": "r_stby", "top": 155, "left": 190, "rotate": 90, "attrs": { "value": "220" } },
+    { "type": "wokwi-led", "id": "led_fwd", "top": 80, "left": 260, "attrs": { "color": "lime", "label": "DRV_FWD" } },
+    { "type": "wokwi-resistor", "id": "r_fwd", "top": 155, "left": 255, "rotate": 90, "attrs": { "value": "220" } },
+    { "type": "wokwi-led", "id": "led_rev", "top": 80, "left": 325, "attrs": { "color": "orange", "label": "DRV_REV" } },
+    { "type": "wokwi-resistor", "id": "r_rev", "top": 155, "left": 320, "rotate": 90, "attrs": { "value": "220" } },
+    { "type": "wokwi-led", "id": "led_pwma", "top": 80, "left": 390, "attrs": { "color": "blue", "label": "PWMA" } },
+    { "type": "wokwi-resistor", "id": "r_pwma", "top": 155, "left": 385, "rotate": 90, "attrs": { "value": "220" } },
+
+    { "type": "wokwi-led", "id": "led_str1", "top": 225, "left": 225, "attrs": { "color": "purple", "label": "STR_B1" } },
+    { "type": "wokwi-resistor", "id": "r_str1", "top": 300, "left": 220, "rotate": 90, "attrs": { "value": "220" } },
+    { "type": "wokwi-led", "id": "led_str2", "top": 225, "left": 295, "attrs": { "color": "magenta", "label": "STR_B2" } },
+    { "type": "wokwi-resistor", "id": "r_str2", "top": 300, "left": 290, "rotate": 90, "attrs": { "value": "220" } },
+    { "type": "wokwi-led", "id": "led_pwmb", "top": 225, "left": 365, "attrs": { "color": "blue", "label": "PWMB" } },
+    { "type": "wokwi-resistor", "id": "r_pwmb", "top": 300, "left": 360, "rotate": 90, "attrs": { "value": "220" } }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+
+    [ "sonar:VCC", "esp:5V", "red", [] ],
+    [ "sonar:GND", "esp:GND.1", "black", [] ],
+    [ "sonar:TRIG", "esp:5", "green", [] ],
+    [ "sonar:ECHO", "esp:18", "yellow", [] ],
+
+    [ "pot_steer:VCC", "esp:3V3", "red", [] ],
+    [ "pot_steer:GND", "esp:GND.1", "black", [] ],
+    [ "pot_steer:SIG", "esp:34", "purple", [] ],
+
+    [ "pot_batt:VCC", "esp:3V3", "red", [] ],
+    [ "pot_batt:GND", "esp:GND.1", "black", [] ],
+    [ "pot_batt:SIG", "esp:VP", "orange", [] ],
+
+    [ "sw_ir_l:1", "esp:GND.1", "black", [] ],
+    [ "sw_ir_l:2", "esp:32", "cyan", [] ],
+    [ "sw_ir_l:3", "esp:3V3", "red", [] ],
+
+    [ "sw_ir_c:1", "esp:GND.1", "black", [] ],
+    [ "sw_ir_c:2", "esp:35", "cyan", [] ],
+    [ "sw_ir_c:3", "esp:3V3", "red", [] ],
+
+    [ "sw_ir_r:1", "esp:GND.1", "black", [] ],
+    [ "sw_ir_r:2", "esp:VN", "cyan", [] ],
+    [ "sw_ir_r:3", "esp:3V3", "red", [] ],
+
+    [ "imu:VCC", "esp:3V3", "red", [] ],
+    [ "imu:GND", "esp:GND.2", "black", [] ],
+    [ "imu:SDA", "esp:21", "blue", [] ],
+    [ "imu:SCL", "esp:22", "yellow", [] ],
+
+    [ "bz:1", "esp:GND.2", "black", [] ],
+    [ "bz:2", "esp:19", "violet", [] ],
+
+    [ "led_red:A", "esp:2", "red", [] ],
+    [ "led_red:C", "r_red:1", "black", [] ],
+    [ "r_red:2", "esp:GND.2", "black", [] ],
+
+    [ "led_yel:A", "esp:13", "yellow", [] ],
+    [ "led_yel:C", "r_yel:1", "black", [] ],
+    [ "r_yel:2", "esp:GND.2", "black", [] ],
+
+    [ "led_grn:A", "esp:15", "green", [] ],
+    [ "led_grn:C", "r_grn:1", "black", [] ],
+    [ "r_grn:2", "esp:GND.2", "black", [] ],
+
+    [ "led_fan:A", "esp:16", "cyan", [] ],
+    [ "led_fan:C", "r_fan:1", "black", [] ],
+    [ "r_fan:2", "esp:GND.2", "black", [] ],
+
+    [ "led_stby:A", "esp:4", "white", [] ],
+    [ "led_stby:C", "r_stby:1", "black", [] ],
+    [ "r_stby:2", "esp:GND.3", "black", [] ],
+
+    [ "led_fwd:A", "esp:14", "limegreen", [] ],
+    [ "led_fwd:C", "r_fwd:1", "black", [] ],
+    [ "r_fwd:2", "esp:GND.3", "black", [] ],
+
+    [ "led_rev:A", "esp:27", "orange", [] ],
+    [ "led_rev:C", "r_rev:1", "black", [] ],
+    [ "r_rev:2", "esp:GND.3", "black", [] ],
+
+    [ "led_pwma:A", "esp:26", "blue", [] ],
+    [ "led_pwma:C", "r_pwma:1", "black", [] ],
+    [ "r_pwma:2", "esp:GND.3", "black", [] ],
+
+    [ "led_str1:A", "esp:33", "purple", [] ],
+    [ "led_str1:C", "r_str1:1", "black", [] ],
+    [ "r_str1:2", "esp:GND.3", "black", [] ],
+
+    [ "led_str2:A", "esp:23", "magenta", [] ],
+    [ "led_str2:C", "r_str2:1", "black", [] ],
+    [ "r_str2:2", "esp:GND.3", "black", [] ],
+
+    [ "led_pwmb:A", "esp:25", "blue", [] ],
+    [ "led_pwmb:C", "r_pwmb:1", "black", [] ],
+    [ "r_pwmb:2", "esp:GND.3", "black", [] ]
+  ],
+  "dependencies": {}
+}
