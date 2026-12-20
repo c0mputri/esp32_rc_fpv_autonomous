@@ -1,5 +1,5 @@
 # ESP32 Dual-Mode FPV & Autonomous RC Car Drone
-
+![Cool View](photos/final_build/cool_view.jpg)
 [![Platform](https://img.shields.io/badge/Platform-ESP32%20%7C%20ESP32--CAM-blue.svg)](https://www.espressif.com/)
 [![Framework](https://img.shields.io/badge/Framework-Arduino%20C%2B%2B-00979D.svg)](https://www.arduino.cc/)
 [![Wokwi](https://img.shields.io/badge/Wokwi-Live%20Simulation-brightgreen.svg)](https://wokwi.com/projects/483768462810141697)
