@@ -13,7 +13,7 @@ Dual-mode autonomous and remote-controlled unmanned vehicle built with an Arduin
 
 ## Demo Video
 
-> **TODO (Phase C — before making repo Public):** Open `README.md` on GitHub (`Edit` / pencil icon), delete this note, and drag-and-drop your `<10 MB` demo `.mp4` (Manual FPV + Ultrasonic Auto-Brake + Autonomous Line-Following) directly here for inline HTML5 playback.
+https://github.com/user-attachments/assets/c9b86698-9525-4ac5-a8c7-4093cd567632
 
 ---
 
