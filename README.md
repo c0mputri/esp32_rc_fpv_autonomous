@@ -208,5 +208,5 @@ esp32_rc_fpv_autonomous/
 
 ## Documentation & License
 
-* **Full Technical Report:** [`docs/esp32_final_MSCDR80966110.pdf`](docs/esp32_final_MSCDR80966110.pdf) *(coming soon — currently finalizing)*
+* **Full Technical Report:** [`docs/MSCDR80966110.pdf`](docs/MSCDR80966110.pdf)
 * **License:** Distributed under the [MIT License](LICENSE).
