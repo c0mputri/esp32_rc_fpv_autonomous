@@ -1,0 +1,67 @@
+flowchart TD
+    classDef boot fill:#eef6ff,stroke:#1d4ed8,stroke-width:1.5px,color:#111
+    classDef loopNode fill:#f8fafc,stroke:#334155,stroke-width:1.5px,color:#111
+    classDef decision fill:#fffbeb,stroke:#b45309,stroke-width:1.5px,color:#111
+    classDef stopNode fill:#fef2f2,stroke:#b91c1c,stroke-width:1.5px,color:#111
+    classDef actionNode fill:#f0fdf4,stroke:#15803d,stroke-width:1.5px,color:#111
+    classDef httpNode fill:#f5f3ff,stroke:#6d28d9,stroke-width:1.5px,color:#111
+
+    START(["Power ON / Reset"]) --> SETUP_IO["setup(): Init GPIOs (Motors, IR, Sonar, LEDs, Buzzer, Fan G16)<br/>Lock TB6612FNG OFF (STBY = LOW)<br/>Set 12-bit ADC (11 dB) & I2C (GPIO 21/22)"]:::boot
+    SETUP_IO --> MPU_CHK{"initMPU6050()<br/>found 0x68/0x69?"}:::decision
+    MPU_CHK -- "Yes" --> ZERO_IMU["zeroIMU()<br/>Average 15 resting samples"]:::boot
+    MPU_CHK -- "No" --> BATT_CHK
+    ZERO_IMU --> BATT_CHK{"delay(300 ms)<br/>Batt ADC (G36) > 2200?"}:::decision
+    BATT_CHK -- "Yes (2S Pack)" --> CAL_STEER["calibrateSteerPolarityOnBoot()<br/>220 ms +/- pulses, lock polarity,<br/>center to 1877 + beep(80 ms)"]:::boot
+    BATT_CHK -- "No (USB Mode)" --> START_AP
+    CAL_STEER --> START_AP["Start SoftAP 'RC_FPV_CAR' (192.168.4.1)<br/>Register HTTP Routes & server.begin()"]:::boot
+
+    START_AP --> LOOP_START["loop(): Non-Blocking Main Executive"]:::loopNode
+
+    subgraph HTTP ["HTTP Server Callbacks — server.handleClient()"]
+        H_ROUTES["/ : Serve PROGMEM Web HUD<br/>/drive?t&s : Exit Auto, set throttle/steer, reset watchdog<br/>/cfg : Update spd (60-180), mode, ab, fan (G16), sflip<br/>/horn : beep(180 ms) | /zeroimu : zeroIMU()<br/>/status : Return live JSON telemetry"]:::httpNode
+    end
+
+    LOOP_START --> H_ROUTES
+    H_ROUTES --> STEER_LOOP["updateSteeringControl() [every 5 ms]<br/>9-sample median POT filter (G34), soft limits 1465-2290,<br/>deadband +/-30, active short-brake, 1200 ms stall guard"]:::loopNode
+    STEER_LOOP --> BUZ_CHK["Check buzzerOffAt timer:<br/>Turn BUZZER_PIN (G19) LOW if elapsed"]:::loopNode
+    BUZ_CHK --> T120{"120 ms sensor<br/>cycle elapsed?"}:::decision
+    T120 -- "No" --> LOOP_START
+
+    T120 -- "Yes" --> READ_SENS["updateSensorsAndControl():<br/>Read IR [L, C, R] (G32/35/39)<br/>Read HY-SRF05 (-4.5 cm nose offset)<br/>Read MPU-6050 Pitch/Roll<br/>Read Battery (USB <= 2200; 2S %: 6.4-8.4V)"]:::loopNode
+
+    READ_SENS --> OBS_CHK{"autoBrakeEnabled AND<br/>Bumper Dist < 22.0 cm?"}:::decision
+    OBS_CHK -- "Yes" --> OBS_YES["obstacleBlocked = true<br/>(beep 120 ms if new Fwd/Auto block)"]:::stopNode
+    OBS_CHK -- "No" --> OBS_NO["obstacleBlocked = false"]:::loopNode
+    OBS_YES --> MODE_CHK
+    OBS_NO --> MODE_CHK
+
+    MODE_CHK{"autoLineMode<br/>== true?"}:::decision
+
+    %% Autonomous Branch
+    MODE_CHK -- "Yes: Autonomous<br/>(runs locally if Wi-Fi drops)" --> AUTO_STOP_CHK{"obstacleBlocked OR<br/>IR == [1, 1, 1] Finish Bar?"}:::decision
+    AUTO_STOP_CHK -- "Yes" --> AUTO_STOP["stopDrive()"]:::stopNode
+    AUTO_STOP_CHK -- "No" --> AUTO_LINE_CHK{"Any IR sensor<br/>sees black line?"}:::decision
+    AUTO_LINE_CHK -- "Yes" --> AUTO_TRACK["lastLineSeenMs = now<br/>Set Steer Target by IR Pattern:<br/>L:1465 | L+C:1671 | C:1877 | C+R:2083 | R:2290<br/>Update lastLineTurnDir<br/>setDrive(FWD, min(driveSpeedPwm, 95))"]:::actionNode
+    AUTO_LINE_CHK -- "No: Line Lost [0,0,0]" --> AUTO_LOST_CHK{"Elapsed < 1200 ms AND<br/>lastLineTurnDir != 0?"}:::decision
+    AUTO_LOST_CHK -- "Yes: Search" --> AUTO_SEARCH["Steer toward lastLineTurnDir (1465 or 2290)<br/>setDrive(FWD, 80)"]:::actionNode
+    AUTO_LOST_CHK -- "No: Timeout" --> AUTO_LOST_STOP["stopDrive()"]:::stopNode
+
+    %% Manual Branch
+    MODE_CHK -- "No: Manual Mode" --> WD_CHK{"manualThrottle != 0 AND<br/>idle > 700 ms?"}:::decision
+    WD_CHK -- "Yes: Deadman" --> WD_STOP["manualThrottle = 0, manualSteerCmd = 0<br/>setSteerTarget(1877 Center)"]:::stopNode
+    WD_CHK -- "No" --> MAN_OBS_CHK
+    WD_STOP --> MAN_OBS_CHK
+    MAN_OBS_CHK{"manualThrottle > 0 AND<br/>obstacleBlocked == true?"}:::decision
+    MAN_OBS_CHK -- "Yes" --> MAN_BLOCK["stopDrive()<br/>(Forward blocked; Reverse allowed)"]:::stopNode
+    MAN_OBS_CHK -- "No" --> MAN_DRIVE["setDrive(manualThrottle, driveSpeedPwm)"]:::actionNode
+
+    %% Rejoin to LEDs
+    AUTO_STOP --> LEDS
+    AUTO_TRACK --> LEDS
+    AUTO_SEARCH --> LEDS
+    AUTO_LOST_STOP --> LEDS
+    MAN_BLOCK --> LEDS
+    MAN_DRIVE --> LEDS
+
+    LEDS["Update Status LEDs:<br/>lowBatt = (!isUsbPower && curBattV < 6.8 V)<br/>RED (G2): obstacle || lowBatt || Reverse<br/>YEL (G13): Auto Mode || Manual Steer<br/>GRN (G15): !obstacle && !lowBatt"]:::loopNode
+    LEDS --> LOOP_START

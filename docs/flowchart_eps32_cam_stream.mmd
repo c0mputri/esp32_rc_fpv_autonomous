@@ -1,0 +1,61 @@
+flowchart TD
+    classDef boot fill:#eef6ff,stroke:#1d4ed8,stroke-width:1.5px,color:#111
+    classDef loopNode fill:#f8fafc,stroke:#334155,stroke-width:1.5px,color:#111
+    classDef decision fill:#fffbeb,stroke:#b45309,stroke-width:1.5px,color:#111
+    classDef stopNode fill:#fef2f2,stroke:#b91c1c,stroke-width:1.5px,color:#111
+    classDef actionNode fill:#f0fdf4,stroke:#15803d,stroke-width:1.5px,color:#111
+    classDef httpNode fill:#f5f3ff,stroke:#6d28d9,stroke-width:1.5px,color:#111
+
+    START(["Power ON / Reset"]) --> CAM_BOOT["setup(): Serial (115200)<br/>FLASH_LED_PIN (GPIO 4) = LOW<br/>delay(1800 ms) — 5V rail settle & main AP startup"]:::boot
+    CAM_BOOT --> ZERO_CFG["Zero-init camera_config_t = {}<br/>Map AI-Thinker OV2640 pins, 20 MHz XCLK,<br/>PIXFORMAT_JPEG, CAMERA_GRAB_LATEST"]:::boot
+    ZERO_CFG --> PSRAM_CHK{"psramFound()?"}:::decision
+    PSRAM_CHK -- "Yes" --> CFG_PSRAM["Allocate SVGA headroom in PSRAM<br/>fb_count = 2, jpeg_quality = 14"]:::boot
+    PSRAM_CHK -- "No" --> CFG_DRAM["Allocate QVGA buffer in DRAM<br/>fb_count = 1, jpeg_quality = 16"]:::boot
+    CFG_PSRAM --> CAM_INIT
+    CFG_DRAM --> CAM_INIT
+
+    CAM_INIT{"esp_camera_init(&config)<br/>== ESP_OK?"}:::decision
+    CAM_INIT -- "No" --> ERR_RST1["blinkErrorAndRestart():<br/>2x Flash LED blink (35 ms) -> delay(1.2 s)<br/>ESP.restart()"]:::stopNode
+    CAM_INIT -- "Yes" --> SET_QVGA["Set initial framesize = QVGA (320x240)<br/>for low-latency FPV startup"]:::boot
+
+    SET_QVGA --> WIFI_CONN["connectToRoverAP():<br/>WIFI_STA, setSleep(false), static IP 192.168.4.2<br/>Connect to 'RC_FPV_CAR' (15 s timeout)"]:::boot
+    WIFI_CONN --> START_SRV["startCameraServers():<br/>Start Port 80 (/cmd) & Port 81 (/stream)<br/>lru_purge_enable = true, 5 s send/recv timeouts"]:::boot
+    START_SRV --> SRV_CHK{"Both cmd_httpd AND<br/>stream_httpd started?"}:::decision
+    SRV_CHK -- "No" --> ERR_RST2["blinkErrorAndRestart() -> ESP.restart()"]:::stopNode
+    SRV_CHK -- "Yes" --> LOOP_CAM
+
+    subgraph MAIN_LOOP ["Main Watchdog Loop — loop()"]
+        LOOP_CAM["Check Wi-Fi & Server Health"]:::loopNode --> WIFI_OK{"WiFi.status() ==<br/>WL_CONNECTED?"}:::decision
+        WIFI_OK -- "No" --> WIFI_RECONN["WiFi.disconnect() -> delay(200 ms)<br/>connectToRoverAP()"]:::actionNode
+        WIFI_OK -- "Yes" --> HANDLE_OK
+        WIFI_RECONN --> HANDLE_OK{"cmd_httpd == NULL OR<br/>stream_httpd == NULL?"}:::decision
+        HANDLE_OK -- "Yes" --> SRV_RESTART["startCameraServers()"]:::actionNode
+        HANDLE_OK -- "No" --> DELAY_500["delay(500 ms)"]:::loopNode
+        SRV_RESTART --> DELAY_500
+        DELAY_500 --> LOOP_CAM
+    end
+
+    subgraph PORT80 ["Async Server: Port 80 — cmd_handler (/cmd)"]
+        CMD_IN["HTTP GET /cmd?var=X&val=Y<br/>Set CORS Header (*)"]:::httpNode --> CMD_PARSE{"Valid 'var' & 'val'<br/>query params?"}:::decision
+        CMD_PARSE -- "No" --> CMD_404["Send HTTP 404"]:::stopNode
+        CMD_PARSE -- "Yes" --> CMD_APPLY["Apply live setting:<br/>framesize (5/8/9) | quality (10-40)<br/>hmirror | vflip | flash LED (GPIO 4)"]:::actionNode
+        CMD_APPLY --> CMD_OK["Send 'OK' (HTTP 200)"]:::httpNode
+    end
+
+    subgraph PORT81 ["Async Server: Port 81 — stream_handler (/stream)"]
+        STR_IN["HTTP GET /stream<br/>Set CORS (*) & multipart/x-mixed-replace"]:::httpNode --> FB_GET["fb = esp_camera_fb_get()"]:::httpNode
+        FB_GET --> FB_OK{"Frame captured<br/>(fb != NULL)?"}:::decision
+        FB_OK -- "No" --> NULL_CNT{"++nullFrames > 50?"}:::decision
+        NULL_CNT -- "No" --> NULL_WAIT["delay(10 ms)"]:::loopNode --> FB_GET
+        NULL_CNT -- "Yes" --> STR_END["Abort stream (ESP_FAIL)"]:::stopNode
+        FB_OK -- "Yes" --> FMT_CHK{"fb->format ==<br/>PIXFORMAT_JPEG?"}:::decision
+        FMT_CHK -- "Yes" --> SEND_CHUNK["Send boundary + header + JPEG bytes<br/>Return frame buffer (esp_camera_fb_return)"]:::actionNode
+        FMT_CHK -- "No" --> CONV_JPG["Convert via frame2jpg() (quality 80)<br/>Return fb; free temp buffer after send"]:::actionNode
+        CONV_JPG --> SEND_CHUNK
+        SEND_CHUNK --> SEND_OK{"Chunk sent<br/>(res == ESP_OK)?"}:::decision
+        SEND_OK -- "Yes" --> FB_GET
+        SEND_OK -- "No (Client left)" --> STR_CLOSE["Close stream session"]:::stopNode
+    end
+
+    START_SRV -. "Spawns background tasks" .-> CMD_IN
+    START_SRV -. "Spawns background tasks" .-> STR_IN
