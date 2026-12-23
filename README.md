@@ -173,10 +173,12 @@ esp32_rc_fpv_autonomous/
 ├── wokwi_project/                    # Digital twin source (diagram.json, sketch.ino, wokwi-project.txt)
 ├── docs/
 │   ├── MSCDR80966110.pdf             # Final academic report (ΠΑΔΑ)
-│   ├── schematic_easyeda.png         # Complete EasyEDA Standard electrical schematic
+│   ├── schematic_easyeda.jpg         # Complete EasyEDA Standard electrical schematic
 │   ├── ESP32_GPIO_LOCATIONS.txt      # Master wiring reference
 │   ├── diagram01.txt                 # Subsystem logic & GPIO block diagram
 │   └── diagram02.txt                 # Power & signal routing notes
+│   └── flowchart_esp32_main_firmware.mmd # Flowchart of main firmware
+│   └── flowchart_esp32_cam_stream.mmd # Flowchart of camera stream
 ├── photos/
 │   ├── final_build/                  # Multi-angle annotated hardware photographs
 │   ├── hud_and_simulation/           # Live Web HUD, Wokwi captures & firmware flowcharts
